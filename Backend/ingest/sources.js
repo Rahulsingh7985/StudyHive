@@ -16,12 +16,20 @@
 // The URLs below are the sites' main addresses. Open each one and replace it
 // with the exact "latest notices" page if you find one; that gives cleaner results.
 
+// Left out on purpose:
+//   UPSC  (upsc.gov.in)          answers automated requests with HTTP 403 (blocked)
+//   Army  (joinindianarmy.nic.in) answers with HTTP 503 (unavailable or blocked)
+// These sites do not let our fetcher in. Add their exams by hand from the official
+// notification, or add them back here if they start working for you.
+
 export const SOURCES = [
-  { id: "ssc", name: "SSC", organization: "Staff Selection Commission", category: "SSC", url: "https://ssc.gov.in" },
+  // ssc.gov.in is a JavaScript app, so its notices are not in the page we download
+  // (that is why it returned 0 links). The older portal below lists latest news as
+  // plain HTML. If it also returns 0, remove it and add SSC exams by hand.
+  { id: "ssc", name: "SSC", organization: "Staff Selection Commission", category: "SSC", url: "https://ssc.nic.in/Portal/LatestNews" },
   { id: "ibps", name: "IBPS", organization: "Institute of Banking Personnel Selection", category: "Banking", url: "https://www.ibps.in" },
-  { id: "upsc", name: "UPSC", organization: "Union Public Service Commission", category: "UPSC", url: "https://upsc.gov.in" },
-  { id: "sbi", name: "SBI Careers", organization: "State Bank of India", category: "Banking", url: "https://sbi.co.in/web/careers" },
-  { id: "army", name: "Join Indian Army", organization: "Indian Army", category: "Defence", url: "https://joinindianarmy.nic.in" },
+  // SBI moved its careers pages to sbi.bank.in (the old address returned 404).
+  { id: "sbi", name: "SBI Careers", organization: "State Bank of India", category: "Banking", url: "https://sbi.bank.in/web/careers/current-openings" },
   { id: "uppbpb", name: "UP Police Board", organization: "UP Police Recruitment & Promotion Board", category: "Police", url: "https://uppbpb.gov.in" },
   { id: "uppsc", name: "UPPSC", organization: "Uttar Pradesh Public Service Commission", category: "State PSC", url: "https://uppsc.up.nic.in" },
   { id: "ctet", name: "CTET", organization: "Central Board of Secondary Education", category: "Teaching", url: "https://ctet.nic.in" },
