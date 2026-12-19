@@ -1,0 +1,25 @@
+import mongoose from "mongoose";
+
+// A notice found on an official website, waiting for a person to review.
+// Nothing here is shown to students until an admin approves it as an Exam.
+const ingestDraftSchema = new mongoose.Schema(
+  {
+    fingerprint: { type: String, required: true, unique: true }, // sha1(sourceId + url)
+    sourceId: { type: String, required: true, index: true },
+    sourceName: String,
+    organization: String,
+    category: String,
+
+    title: { type: String, required: true },
+    url: { type: String, required: true },
+    kind: { type: String, enum: ["notification", "admit_card", "answer_key", "result"], default: "notification" },
+    context: String,
+    detectedDates: [{ field: String, date: String, raw: String, _id: false }],
+
+    status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
+    exam: { type: mongoose.Schema.Types.ObjectId, ref: "Exam", default: null },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model("IngestDraft", ingestDraftSchema);

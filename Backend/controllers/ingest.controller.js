@@ -1,0 +1,170 @@
+import mongoose from "mongoose";
+import Exam from "../models/exam.model.js";
+import IngestDraft from "../models/ingestDraft.model.js";
+import IngestRun from "../models/ingestRun.model.js";
+import { SOURCES } from "../ingest/sources.js";
+import { runAll, isRunning } from "../ingest/runner.js";
+import { slugify } from "../utils/slugify.js";
+
+const fail = (res, error, message) => {
+  if (error.name === "ValidationError") {
+    return res.status(400).json({ success: false, message: Object.values(error.errors).map((e) => e.message).join(", ") });
+  }
+  if (error.code === 11000) {
+    return res.status(409).json({ success: false, message: "An exam with this slug already exists. Change the short name or slug." });
+  }
+  return res.status(500).json({ success: false, message, error: error.message });
+};
+
+// ─── SOURCES + STATUS ─────────────────────────────────────────────────────────
+const listSources = async (req, res) => {
+  try {
+    const pending = await IngestDraft.aggregate([
+      { $match: { status: "pending" } },
+      { $group: { _id: "$sourceId", count: { $sum: 1 } } },
+    ]);
+    const pendingBy = Object.fromEntries(pending.map((p) => [p._id, p.count]));
+
+    const data = await Promise.all(
+      SOURCES.map(async (s) => {
+        const last = await IngestRun.findOne({ sourceId: s.id }).sort({ createdAt: -1 }).lean();
+        return {
+          id: s.id,
+          name: s.name,
+          url: s.url,
+          pending: pendingBy[s.id] || 0,
+          lastRun: last ? { at: last.createdAt, found: last.found, created: last.created, error: last.error } : null,
+        };
+      })
+    );
+    res.status(200).json({ success: true, running: isRunning(), data });
+  } catch (error) {
+    fail(res, error, "Failed to load sources");
+  }
+};
+
+// Starts a run in the background and returns at once; the page polls /sources.
+const runIngest = async (req, res) => {
+  const { sourceId } = req.body || {};
+  if (sourceId && !SOURCES.some((s) => s.id === sourceId)) {
+    return res.status(400).json({ success: false, message: "Unknown source" });
+  }
+  if (isRunning()) {
+    return res.status(409).json({ success: false, message: "A run is already in progress" });
+  }
+  runAll({ onlySourceId: sourceId }).catch((err) => console.log("Ingestion failed:", err.message));
+  res.status(202).json({ success: true, message: "Fetching started" });
+};
+
+// ─── DRAFTS ───────────────────────────────────────────────────────────────────
+const listDrafts = async (req, res) => {
+  try {
+    const { status = "pending", sourceId = "", page = 1, limit = 30 } = req.query;
+    const query = { status };
+    if (sourceId) query.sourceId = sourceId;
+
+    const pageNum = Math.max(1, Number(page));
+    const limitNum = Math.min(100, Math.max(1, Number(limit)));
+
+    const [data, total] = await Promise.all([
+      IngestDraft.find(query).sort({ createdAt: -1 }).skip((pageNum - 1) * limitNum).limit(limitNum).lean(),
+      IngestDraft.countDocuments(query),
+    ]);
+    res.status(200).json({ success: true, data, total });
+  } catch (error) {
+    fail(res, error, "Failed to load drafts");
+  }
+};
+
+const EXAM_FIELDS = [
+  "name", "shortName", "slug", "organization", "category", "postName", "vacancies",
+  "minQualification", "qualificationNote", "ageMin", "ageMax", "ageRelaxation",
+  "ageCutoffDate", "fee", "salary", "dates", "links", "sourceUrl",
+];
+
+// Drops empty strings so blank form fields don't become invalid dates or zeros.
+const prune = (value) => {
+  if (Array.isArray(value) || value === null || typeof value !== "object") return value;
+  const out = {};
+  for (const [k, v] of Object.entries(value)) {
+    const cleaned = prune(v);
+    if (cleaned === "" || cleaned === undefined) continue;
+    if (typeof cleaned === "object" && !Array.isArray(cleaned) && Object.keys(cleaned).length === 0) continue;
+    out[k] = cleaned;
+  }
+  return out;
+};
+
+const approveDraft = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid draft id" });
+    }
+    const draft = await IngestDraft.findById(req.params.id);
+    if (!draft) return res.status(404).json({ success: false, message: "Draft not found" });
+    if (draft.status !== "pending") {
+      return res.status(409).json({ success: false, message: `This draft is already ${draft.status}` });
+    }
+
+    const body = prune(Object.fromEntries(EXAM_FIELDS.filter((k) => k in (req.body || {})).map((k) => [k, req.body[k]])));
+    if (!body.name) return res.status(400).json({ success: false, message: "Exam name is required" });
+
+    body.slug = slugify(body.slug || body.shortName || body.name);
+    body.sourceUrl = body.sourceUrl || draft.url;
+    body.organization = body.organization || draft.organization;
+    body.category = body.category || draft.category;
+    // A person has looked at the source and filled the details in.
+    body.lastVerifiedAt = new Date();
+
+    const exam = await Exam.create(body);
+    draft.status = "approved";
+    draft.exam = exam._id;
+    await draft.save();
+
+    res.status(201).json({ success: true, message: "Exam published", data: { slug: exam.slug } });
+  } catch (error) {
+    fail(res, error, "Failed to publish exam");
+  }
+};
+
+const rejectDraft = async (req, res) => {
+  try {
+    const draft = await IngestDraft.findOneAndUpdate(
+      { _id: req.params.id, status: "pending" },
+      { status: "rejected" },
+      { new: true }
+    );
+    if (!draft) return res.status(404).json({ success: false, message: "Pending draft not found" });
+    res.status(200).json({ success: true, message: "Draft rejected" });
+  } catch (error) {
+    fail(res, error, "Failed to reject draft");
+  }
+};
+
+// ─── PUBLISHED EXAMS WHOSE SOURCE PAGE CHANGED ────────────────────────────────
+const listChanged = async (req, res) => {
+  try {
+    const data = await Exam.find({ sourceChangedAt: { $ne: null } })
+      .select("name shortName slug sourceUrl sourceChangedAt lastVerifiedAt")
+      .sort({ sourceChangedAt: -1 })
+      .lean();
+    res.status(200).json({ success: true, data });
+  } catch (error) {
+    fail(res, error, "Failed to load changed sources");
+  }
+};
+
+// Mark as reviewed. With { verified: true } the exam's "last verified" date is refreshed too.
+const dismissChanged = async (req, res) => {
+  try {
+    const update = { sourceChangedAt: null };
+    if (req.body?.verified) update.lastVerifiedAt = new Date();
+    const exam = await Exam.findByIdAndUpdate(req.params.id, update, { new: true });
+    if (!exam) return res.status(404).json({ success: false, message: "Exam not found" });
+    res.status(200).json({ success: true, message: "Marked as reviewed" });
+  } catch (error) {
+    fail(res, error, "Failed to update");
+  }
+};
+
+export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, listChanged, dismissChanged };

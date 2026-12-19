@@ -71,6 +71,11 @@ const examSchema = new mongoose.Schema(
     // Trust signals. lastVerifiedAt stays empty until a person checks the official source.
     sourceUrl: { type: String, trim: true },
     lastVerifiedAt: { type: Date, default: null },
+    // Change detection for sourceUrl (see ingest/runner.js). sourceChangedAt is
+    // set when the page text differs from last time, and cleared once reviewed.
+    sourceHash: { type: String, default: "" },
+    sourceCheckedAt: { type: Date, default: null },
+    sourceChangedAt: { type: Date, default: null },
 
     isActive: { type: Boolean, default: true, index: true },
   },

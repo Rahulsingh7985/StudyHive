@@ -12,6 +12,7 @@ import RoomDetail from "./pages/RoomDetail.jsx";
 import DiaryPage from "./pages/DiaryPage.jsx";
 import JobAlerts from "./pages/JobAlerts.jsx";
 import ExamDetail from "./pages/ExamDetail.jsx";
+import AdminIngest from "./pages/AdminIngest.jsx";
 
 function App() {
   return (
@@ -52,6 +53,14 @@ function App() {
           element={
             <PrivateRoute>
               <JobAlerts />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/admin/ingest"
+          element={
+            <PrivateRoute>
+              <AdminIngest />
             </PrivateRoute>
           }
         />

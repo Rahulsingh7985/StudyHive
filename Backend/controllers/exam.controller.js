@@ -3,12 +3,8 @@ import Exam, { CATEGORIES, QUALIFICATIONS } from "../models/exam.model.js";
 import ExamFollow, { STAGES } from "../models/examFollow.model.js";
 import { withStatus, compareByUrgency } from "../utils/examStatus.js";
 import { checkEligibility } from "../utils/eligibility.js";
+import { slugify } from "../utils/slugify.js";
 
-const slugify = (text) =>
-  text
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
 
 const handleError = (res, error, message) => {
   if (error.name === "ValidationError") {

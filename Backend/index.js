@@ -7,6 +7,8 @@ import userRoutes from "./routes/user.route.js";
 import roomRoutes from "./routes/room.route.js";
 import diaryRoutes from "./routes/diary.route.js";
 import examRoutes from "./routes/exam.route.js";
+import ingestRoutes from "./routes/ingest.route.js";
+import { startScheduler } from "./ingest/runner.js";
 
 dotenv.config();
 
@@ -25,9 +27,11 @@ app.use("/api/user", userRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/diary", diaryRoutes);
 app.use("/api/exams", examRoutes);
+app.use("/api/ingest", ingestRoutes);
 
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
+  startScheduler(); // only active when INGEST_ENABLED=true
 });
