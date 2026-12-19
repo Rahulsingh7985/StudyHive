@@ -117,6 +117,21 @@ export default function AdminIngest() {
     }
   };
 
+  const dismissMany = async (mode) => {
+    const text =
+      mode === "all"
+        ? "Dismiss everything waiting for review? These notices will not come back."
+        : "Dismiss all results, admit cards and answer keys? Only new job notifications will stay.";
+    if (!window.confirm(text)) return;
+    try {
+      const res = await api.dismissDrafts(mode);
+      showToast(`${res.count} dismissed`);
+      load();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+
   const dismiss = async (exam, verified) => {
     try {
       await api.dismissChanged(exam._id, verified);
@@ -198,7 +213,7 @@ export default function AdminIngest() {
                         <p className="text-xs text-red-300 mt-2">Failed {timeAgo(s.lastRun.at)}: {s.lastRun.error}</p>
                       ) : (
                         <p className="text-xs text-slate-500 mt-2">
-                          {timeAgo(s.lastRun.at)}: {s.lastRun.found} links, {s.lastRun.created} new
+                          {timeAgo(s.lastRun.at)}: {s.lastRun.found} new jobs found, {s.lastRun.created} added
                         </p>
                       )}
                       <button
@@ -220,6 +235,24 @@ export default function AdminIngest() {
                     Source page changed ({changed.length})
                   </button>
                 </div>
+
+                {tab === "drafts" && drafts.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-3 mb-3">
+                    <p className="text-xs text-slate-500">Clean up the old ones:</p>
+                    <button
+                      onClick={() => dismissMany("not_jobs")}
+                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white"
+                    >
+                      Dismiss results, admit cards and answer keys
+                    </button>
+                    <button
+                      onClick={() => dismissMany("all")}
+                      className="text-xs px-3 py-1.5 rounded-lg border border-red-400/30 text-red-300 hover:text-red-200"
+                    >
+                      Dismiss all
+                    </button>
+                  </div>
+                )}
 
                 {tab === "drafts" &&
                   (drafts.length === 0 ? (

@@ -3,7 +3,7 @@ import { detectDates } from "./dates.js";
 
 // Words that suggest a link is about a recruitment or exam event.
 export const DEFAULT_KEYWORDS =
-  /(recruitment|notification|vacanc|advertis|examination|exam\b|admit\s*card|hall\s*ticket|result|answer\s*key|apply\s*online|online\s*application|notice)/i;
+  /(recruitment|notification|vacanc|advertis|online\s*form|examination|exam\b|admit\s*card|hall\s*ticket|result|answer\s*key|apply\s*online|online\s*application|notice)/i;
 
 // Words that suggest a link is navigation or noise, not an exam notice.
 const NOISE = /(privacy|disclaimer|sitemap|contact\s*us|feedback|screen\s*reader|accessibility|login|sign\s*in|faq|about\s*us|tender)/i;

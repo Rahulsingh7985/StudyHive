@@ -16,7 +16,7 @@ await mongoose.connect(process.env.MONGODB_URL);
 const { results, sourceCheck } = await runAll({ onlySourceId: process.argv[2] });
 
 for (const r of results) {
-  console.log(`${r.sourceId.padEnd(8)} found ${String(r.found).padStart(3)}  new ${String(r.created).padStart(3)}  ${r.error ? "ERROR: " + r.error : ""}`);
+  console.log(`${r.sourceId.padEnd(8)} found ${String(r.found).padStart(3)}  skipped ${String(r.skipped).padStart(3)}  new ${String(r.created).padStart(3)}  ${r.error ? "ERROR: " + r.error : ""}`);
 }
 if (sourceCheck) console.log("Published exams checked:", sourceCheck);
 await mongoose.disconnect();

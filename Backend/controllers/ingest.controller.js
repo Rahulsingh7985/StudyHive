@@ -160,6 +160,26 @@ const rejectDraft = async (req, res) => {
   }
 };
 
+// Clears the review queue in one go. Dismissed drafts are remembered, so the same
+// notices are not fetched again.
+//   mode "not_jobs": results, admit cards and answer keys only
+//   mode "all":      everything waiting for review
+const dismissDrafts = async (req, res) => {
+  try {
+    const { mode } = req.body || {};
+    if (!["not_jobs", "all"].includes(mode)) {
+      return res.status(400).json({ success: false, message: "mode must be not_jobs or all" });
+    }
+    const filter = { status: "pending" };
+    if (mode === "not_jobs") filter.kind = { $ne: "notification" };
+
+    const result = await IngestDraft.updateMany(filter, { status: "rejected" });
+    res.status(200).json({ success: true, message: "Dismissed", count: result.modifiedCount });
+  } catch (error) {
+    fail(res, error, "Failed to dismiss drafts");
+  }
+};
+
 // ─── PUBLISHED EXAMS WHOSE SOURCE PAGE CHANGED ────────────────────────────────
 const listChanged = async (req, res) => {
   try {
@@ -186,4 +206,4 @@ const dismissChanged = async (req, res) => {
   }
 };
 
-export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, listChanged, dismissChanged };
+export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, dismissDrafts, listChanged, dismissChanged };

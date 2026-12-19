@@ -6,6 +6,10 @@ import { SOURCES } from "./sources.js";
 import { fetchText } from "./fetcher.js";
 import { extractFromHtml, extractFromFeed, visibleText, DEFAULT_KEYWORDS } from "./extract.js";
 
+// "notification" = a new recruitment / online form. The other kinds are admit_card,
+// answer_key and result, which are updates to exams that already exist.
+const DEFAULT_KINDS = ["notification"];
+
 const sha1 = (s) => crypto.createHash("sha1").update(s).digest("hex");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -14,21 +18,30 @@ export const isRunning = () => running;
 
 // Reads one source and stores new notices as pending drafts.
 export const runSource = async (source) => {
-  const summary = { sourceId: source.id, found: 0, created: 0, error: "" };
+  const summary = { sourceId: source.id, found: 0, skipped: 0, created: 0, error: "" };
   try {
     const isFeed = source.type === "rss";
     const { text, finalUrl } = await fetchText(source.url, {
       accept: isFeed ? "application/rss+xml,application/atom+xml,application/xml,text/xml" : undefined,
     });
 
-    const items = isFeed
+    let items = isFeed
       ? extractFromFeed(text)
       : extractFromHtml(text, finalUrl, {
           keywords: source.keywords || DEFAULT_KEYWORDS,
           exclude: source.exclude,
           max: source.max || 40,
         });
-    summary.found = items.length;
+    // Only new jobs: skip results, admit cards and answer keys (unless a source asks for
+    // them with `kinds`), and skip notices whose last date has already passed.
+    const kinds = source.kinds || DEFAULT_KINDS;
+    const today = new Date().toISOString().slice(0, 10);
+    const fresh = items.filter(
+      (i) => kinds.includes(i.kind) && !i.detectedDates.some((d) => d.field === "lastDate" && d.date < today)
+    );
+    summary.skipped = items.length - fresh.length;
+    summary.found = fresh.length;
+    items = fresh;
 
     for (const item of items) {
       const result = await IngestDraft.updateOne(
