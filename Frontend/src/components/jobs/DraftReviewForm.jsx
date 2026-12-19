@@ -16,6 +16,8 @@ const Field = ({ label, children, className = "" }) => (
 export default function DraftReviewForm({ draft, onSubmit, onCancel, saving }) {
   const detected = Object.fromEntries((draft.detectedDates || []).filter((d) => d.field !== "unknown").map((d) => [d.field, d.date]));
   const isPdf = /\.pdf($|\?)/i.test(draft.url);
+  // Lead-only drafts come from a third-party site. The official link must be pasted by hand.
+  const lead = Boolean(draft.leadOnly);
 
   const [form, setForm] = useState({
     name: draft.title,
@@ -25,14 +27,14 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, saving }) {
     minQualification: "",
     ageMin: 18,
     ageMax: "",
-    vacancies: "",
+    vacancies: draft.vacancies ?? "",
     feeGeneral: "",
     feeReserved: "",
     dates: detected,
     officialWebsite: "",
-    notificationPdf: isPdf ? draft.url : "",
+    notificationPdf: isPdf && !lead ? draft.url : "",
     apply: "",
-    sourceUrl: draft.url,
+    sourceUrl: lead ? "" : draft.url,
   });
 
   const set = (key) => (e) => setForm((f) => ({ ...f, [key]: e.target.value }));
@@ -55,7 +57,7 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, saving }) {
       },
       dates: form.dates,
       links: {
-        officialWebsite: form.officialWebsite || (isPdf ? "" : draft.url),
+        officialWebsite: form.officialWebsite || (lead || isPdf ? "" : draft.url),
         notificationPdf: form.notificationPdf,
         apply: form.apply,
       },
@@ -65,9 +67,17 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, saving }) {
 
   return (
     <form onSubmit={submit} className="mt-4 pt-4 border-t border-white/10 space-y-4">
-      <p className="text-xs text-amber-200 bg-amber-500/10 rounded-lg px-3 py-2">
-        Dates below were guessed from text on the page. Open the notice and confirm each one before publishing.
-      </p>
+      {lead ? (
+        <p className="text-xs text-amber-200 bg-amber-500/10 rounded-lg px-3 py-2">
+          This notice was found on Sarkari Result, which is not an official site. Open it to find the exam, then open the
+          official notification and copy the details from there. Paste the official link below. You cannot publish
+          without it.
+        </p>
+      ) : (
+        <p className="text-xs text-amber-200 bg-amber-500/10 rounded-lg px-3 py-2">
+          Dates below were guessed from text on the page. Open the notice and confirm each one before publishing.
+        </p>
+      )}
 
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Exam name" className="sm:col-span-2">
@@ -136,8 +146,14 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, saving }) {
         <Field label="Apply link">
           <input className={input} value={form.apply} onChange={set("apply")} placeholder="https://" />
         </Field>
-        <Field label="Source page to monitor for changes">
-          <input className={input} value={form.sourceUrl} onChange={set("sourceUrl")} />
+        <Field label={lead ? "Official notification or website link (required)" : "Source page to monitor for changes"}>
+          <input
+            className={input}
+            value={form.sourceUrl}
+            onChange={set("sourceUrl")}
+            required={lead}
+            placeholder={lead ? "https://ssc.gov.in/... (official site)" : ""}
+          />
         </Field>
       </div>
 

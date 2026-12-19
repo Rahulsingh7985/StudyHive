@@ -9,6 +9,10 @@ const ingestDraftSchema = new mongoose.Schema(
     sourceName: String,
     organization: String,
     category: String,
+    vacancies: { type: Number, default: null },
+    // true when the page is a third-party site: the draft is only a lead, and
+    // publishing requires an official link (see approveDraft).
+    leadOnly: { type: Boolean, default: false },
 
     title: { type: String, required: true },
     url: { type: String, required: true },

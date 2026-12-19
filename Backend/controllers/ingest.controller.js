@@ -110,8 +110,27 @@ const approveDraft = async (req, res) => {
     if (!body.name) return res.status(400).json({ success: false, message: "Exam name is required" });
 
     body.slug = slugify(body.slug || body.shortName || body.name);
-    body.sourceUrl = body.sourceUrl || draft.url;
-    body.organization = body.organization || draft.organization;
+
+    if (draft.leadOnly) {
+      // The page we found this on is a third party. Students must be sent to, and
+      // dates must be checked against, the official notification.
+      const draftHost = new URL(draft.url).hostname.replace(/^www\./, "");
+      let sourceHost = "";
+      try {
+        sourceHost = new URL(body.sourceUrl || "").hostname.replace(/^www\./, "");
+      } catch {
+        // handled below
+      }
+      if (!sourceHost || sourceHost === draftHost) {
+        return res.status(400).json({
+          success: false,
+          message: "Paste the OFFICIAL notification or website link (not the Sarkari Result page) before publishing.",
+        });
+      }
+    } else {
+      body.sourceUrl = body.sourceUrl || draft.url;
+    }
+    body.organization = body.organization || draft.organization || "Not specified";
     body.category = body.category || draft.category;
     // A person has looked at the source and filled the details in.
     body.lastVerifiedAt = new Date();

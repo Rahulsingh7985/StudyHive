@@ -23,7 +23,11 @@ export const runSource = async (source) => {
 
     const items = isFeed
       ? extractFromFeed(text)
-      : extractFromHtml(text, finalUrl, { keywords: source.keywords || DEFAULT_KEYWORDS });
+      : extractFromHtml(text, finalUrl, {
+          keywords: source.keywords || DEFAULT_KEYWORDS,
+          exclude: source.exclude,
+          max: source.max || 40,
+        });
     summary.found = items.length;
 
     for (const item of items) {
@@ -35,7 +39,9 @@ export const runSource = async (source) => {
             sourceId: source.id,
             sourceName: source.name,
             organization: source.organization,
-            category: source.category,
+            category: source.category || item.category,
+            vacancies: item.vacancies ?? null,
+            leadOnly: Boolean(source.leadOnly),
             title: item.title,
             url: item.url,
             kind: item.kind,

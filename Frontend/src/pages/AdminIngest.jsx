@@ -235,7 +235,7 @@ export default function AdminIngest() {
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-white">{d.title}</p>
                               <p className="text-xs text-slate-500 mt-1">
-                                {d.sourceName} · {KIND_LABEL[d.kind]} · found {timeAgo(d.createdAt)}
+                                {d.sourceName} · {KIND_LABEL[d.kind]} · {d.category} · found {timeAgo(d.createdAt)}
                               </p>
                               {d.detectedDates?.length > 0 && (
                                 <div className="flex flex-wrap gap-2 mt-2">
