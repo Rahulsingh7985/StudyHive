@@ -29,6 +29,7 @@ export const useIngest = () => {
     runFetch: useCallback((sourceId) => request("POST", "/run", sourceId ? { sourceId } : {}), [request]),
     getDrafts: useCallback((status = "pending") => request("GET", `/drafts?status=${status}`), [request]),
     approveDraft: useCallback((id, body) => request("POST", `/drafts/${id}/approve`, body), [request]),
+    restoreDrafts: useCallback(() => request("POST", "/drafts/restore"), [request]),
     dismissDrafts: useCallback((mode) => request("POST", "/drafts/dismiss", { mode }), [request]),
     rejectDraft: useCallback((id) => request("POST", `/drafts/${id}/reject`), [request]),
     getChanged: useCallback(() => request("GET", "/changed"), [request]),

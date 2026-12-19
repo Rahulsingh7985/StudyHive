@@ -13,6 +13,26 @@ const DEFAULT_KINDS = ["notification"];
 const sha1 = (s) => crypto.createHash("sha1").update(s).digest("hex");
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
+// Node reports network problems as just "fetch failed"; the real reason is in err.cause.
+const CAUSE_TEXT = {
+  ENOTFOUND: "website address not found (check internet / DNS)",
+  ECONNREFUSED: "connection refused",
+  ECONNRESET: "connection reset by the website",
+  ETIMEDOUT: "connection timed out",
+  UND_ERR_CONNECT_TIMEOUT: "connection timed out",
+  CERT_HAS_EXPIRED: "the website's security certificate has expired",
+  UNABLE_TO_VERIFY_LEAF_SIGNATURE: "the website's security certificate could not be verified",
+  DEPTH_ZERO_SELF_SIGNED_CERT: "the website's security certificate could not be verified",
+};
+export const describeError = (err) => {
+  if (err.name === "AbortError") return "timed out after 15 seconds";
+  const cause = err.cause;
+  const code = cause?.code || cause?.errors?.find((e) => e.code)?.code; // several addresses tried
+  if (code) return `${err.message}: ${CAUSE_TEXT[code] || code}`;
+  if (cause?.message && cause.message !== err.message) return `${err.message}: ${cause.message}`;
+  return err.message;
+};
+
 let running = false;
 export const isRunning = () => running;
 
@@ -68,7 +88,7 @@ export const runSource = async (source) => {
       if (result.upsertedCount) summary.created += 1;
     }
   } catch (err) {
-    summary.error = err.message;
+    summary.error = describeError(err);
   }
 
   await IngestRun.create(summary);

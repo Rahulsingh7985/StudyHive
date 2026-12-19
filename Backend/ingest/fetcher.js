@@ -99,7 +99,18 @@ export const fetchText = async (value, { accept = "text/html,application/xhtml+x
   if (!(await isAllowedByRobots(value))) {
     throw new Error("Blocked by robots.txt");
   }
-  const res = await request(value, accept);
+  let res;
+  try {
+    res = await request(value, accept);
+  } catch (err) {
+    // A dropped connection or timeout is often a one-off. Try once more.
+    if (err.name === "TypeError" || err.name === "AbortError") {
+      await new Promise((r) => setTimeout(r, 1500));
+      res = await request(value, accept);
+    } else {
+      throw err;
+    }
+  }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
 
   const text = await res.text();

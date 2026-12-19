@@ -117,6 +117,16 @@ export default function AdminIngest() {
     }
   };
 
+  const restore = async () => {
+    try {
+      const res = await api.restoreDrafts();
+      showToast(res.count > 0 ? `${res.count} job notices brought back` : "Nothing to bring back");
+      load();
+    } catch (err) {
+      showToast(err.message, "error");
+    }
+  };
+
   const dismissMany = async (mode) => {
     const text =
       mode === "all"
@@ -213,7 +223,8 @@ export default function AdminIngest() {
                         <p className="text-xs text-red-300 mt-2">Failed {timeAgo(s.lastRun.at)}: {s.lastRun.error}</p>
                       ) : (
                         <p className="text-xs text-slate-500 mt-2">
-                          {timeAgo(s.lastRun.at)}: {s.lastRun.found} new jobs found, {s.lastRun.created} added
+                          {timeAgo(s.lastRun.at)}: {s.lastRun.found} jobs on the page,{" "}
+                          {s.lastRun.created > 0 ? `${s.lastRun.created} new` : "none new"}
                         </p>
                       )}
                       <button
@@ -258,7 +269,16 @@ export default function AdminIngest() {
                   (drafts.length === 0 ? (
                     <div className="py-16 text-center">
                       <p className="text-slate-300">Nothing to review.</p>
-                      <p className="text-xs text-slate-500 mt-1">Press “Fetch latest now” to check the official websites.</p>
+                      <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+                        Notices you already dismissed or published do not come back when you fetch again. If you
+                        cleared the list by mistake, you can bring the job notices back.
+                      </p>
+                      <button
+                        onClick={restore}
+                        className="mt-4 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500"
+                      >
+                        Bring back dismissed jobs
+                      </button>
                     </div>
                   ) : (
                     <div className="space-y-3">

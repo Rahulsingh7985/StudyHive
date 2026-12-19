@@ -8,6 +8,7 @@ import {
   approveDraft,
   rejectDraft,
   dismissDrafts,
+  restoreDrafts,
   listChanged,
   dismissChanged,
 } from "../controllers/ingest.controller.js";
@@ -23,6 +24,7 @@ router.post("/run", runIngest); // fetch now (all sources, or { sourceId })
 router.get("/drafts", listDrafts); // ?status=pending|approved|rejected
 router.post("/drafts/:id/approve", approveDraft); // publish as an Exam
 router.post("/drafts/dismiss", dismissDrafts); // clear the queue ({ mode: "not_jobs" | "all" })
+router.post("/drafts/restore", restoreDrafts); // bring back bulk-dismissed job notices
 router.post("/drafts/:id/reject", rejectDraft);
 
 router.get("/changed", listChanged); // published exams whose source page changed

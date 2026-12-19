@@ -22,6 +22,9 @@ const ingestDraftSchema = new mongoose.Schema(
 
     status: { type: String, enum: ["pending", "approved", "rejected"], default: "pending", index: true },
     exam: { type: mongoose.Schema.Types.ObjectId, ref: "Exam", default: null },
+    // "manual" = admin pressed "Not an exam"; "bulk" = cleared with a Dismiss-all button.
+    // Only bulk-dismissed drafts are brought back by "restore".
+    dismissReason: { type: String, enum: ["manual", "bulk", ""], default: "" },
   },
   { timestamps: true }
 );

@@ -150,7 +150,7 @@ const rejectDraft = async (req, res) => {
   try {
     const draft = await IngestDraft.findOneAndUpdate(
       { _id: req.params.id, status: "pending" },
-      { status: "rejected" },
+      { status: "rejected", dismissReason: "manual" },
       { new: true }
     );
     if (!draft) return res.status(404).json({ success: false, message: "Pending draft not found" });
@@ -173,10 +173,24 @@ const dismissDrafts = async (req, res) => {
     const filter = { status: "pending" };
     if (mode === "not_jobs") filter.kind = { $ne: "notification" };
 
-    const result = await IngestDraft.updateMany(filter, { status: "rejected" });
+    const result = await IngestDraft.updateMany(filter, { status: "rejected", dismissReason: "bulk" });
     res.status(200).json({ success: true, message: "Dismissed", count: result.modifiedCount });
   } catch (error) {
     fail(res, error, "Failed to dismiss drafts");
+  }
+};
+
+// Puts bulk-dismissed job notices back in the review queue. Anything the admin
+// rejected one by one ("Not an exam") or already published stays as it is.
+const restoreDrafts = async (req, res) => {
+  try {
+    const result = await IngestDraft.updateMany(
+      { status: "rejected", exam: null, kind: "notification", dismissReason: { $ne: "manual" } },
+      { status: "pending", dismissReason: "" }
+    );
+    res.status(200).json({ success: true, message: "Restored", count: result.modifiedCount });
+  } catch (error) {
+    fail(res, error, "Failed to restore drafts");
   }
 };
 
@@ -206,4 +220,4 @@ const dismissChanged = async (req, res) => {
   }
 };
 
-export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, dismissDrafts, listChanged, dismissChanged };
+export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, dismissDrafts, restoreDrafts, listChanged, dismissChanged };
