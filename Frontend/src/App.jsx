@@ -10,6 +10,8 @@ import PrivateRoute from "./components/PrivateRoute.jsx";
 import Room from "./pages/Room.jsx";
 import RoomDetail from "./pages/RoomDetail.jsx";
 import DiaryPage from "./pages/DiaryPage.jsx";
+import JobAlerts from "./pages/JobAlerts.jsx";
+import ExamDetail from "./pages/ExamDetail.jsx";
 
 function App() {
   return (
@@ -45,6 +47,22 @@ function App() {
           } 
         />
         <Route path="/diary" element={<DiaryPage/>} />
+        <Route
+          path="/jobs"
+          element={
+            <PrivateRoute>
+              <JobAlerts />
+            </PrivateRoute>
+          }
+        />
+        <Route
+          path="/jobs/:slug"
+          element={
+            <PrivateRoute>
+              <ExamDetail />
+            </PrivateRoute>
+          }
+        />
 
       </Routes>
     </BrowserRouter>

@@ -56,6 +56,15 @@ export default function Sidebar({ sidebarOpen, setSidebarOpen }) {
             >
               📖 My Diary
             </p>
+            <p
+              onClick={() => navigate("/jobs")}
+              className={`cursor-pointer ${location.pathname.startsWith("/jobs")
+                  ? "text-purple-400 font-semibold"
+                  : "text-gray-400 hover:text-white"
+                }`}
+            >
+              💼 Job Alerts
+            </p>
             <p className="text-gray-400 hover:text-white cursor-pointer">Analytics</p>
             <p className="text-gray-400 hover:text-white cursor-pointer">Statistic</p>
             <p className="text-gray-400 hover:text-white cursor-pointer">Settings</p>
