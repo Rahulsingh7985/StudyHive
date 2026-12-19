@@ -11,14 +11,23 @@ const NUMERIC = /\b(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})\b/g; // day first, as
 const TEXTUAL =
   /\b(\d{1,2})(?:st|nd|rd|th)?[\s\-]+(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)[a-z]*\.?[\s,\-]+(\d{4})\b/gi;
 
+// Order matters only as a tie-break: when two labels match equally well, the
+// earlier one wins. Specific labels come first, so "Fee Payment Last Date" is read
+// as a fee deadline and not as the application's last date.
 const LABELS = [
-  ["lastDate", /(last\s+date|closing\s+date|apply\s+(?:till|by|before|upto|up\s+to)|submission\s+(?:till|upto)|on\s+or\s+before|deadline)/i],
-  ["applicationStart", /(start(?:s|ing)?\s+(?:date|of)?|commenc|begin|opening\s+date|apply\s+from|application\s+from|online\s+application\s+from)/i],
-  ["admitCard", /(admit\s+card|hall\s+ticket|call\s+letter)/i],
-  ["answerKey", /(answer\s+key)/i],
-  ["result", /(result|merit\s+list|final\s+list)/i],
-  ["exam", /(exam(?:ination)?\s+date|date\s+of\s+exam|exam\s+on|cbt|tier|prelim|will\s+be\s+held|test\s+date)/i],
-  ["notification", /(notification|advertisement|notice|published|released|dated)/i],
+  // Things we recognise only to ignore them.
+  ["ignore", /(?:fee\s+)?(?:adjust|reconcil)\w*(?:\s+(?:last\s+)?date|\s+till)?/i],
+  // The date age is counted on, e.g. "Age limit as on 01/07/2026".
+  ["ageCutoffDate", /age[^.:]{0,40}(?:as\s+on|as\s+of|on)\s*[:\-]?\s*$/i],
+  ["feeLastDate", /(?:fee[^.:]{0,25}(?:last\s+date|payment\s+date|deadline|till|upto)|(?:last\s+date|deadline)[^.:]{0,25}\bfee|fee\s+payment|pay\s+(?:the\s+)?(?:exam\s+)?fee(?:\s+(?:last\s+date|deadline))?)/i],
+  ["correctionStart", /(?:correction|edit(?:ing)?)(?:\s*\/\s*edit)?(?:\s+(?:window|date|period))?/i],
+  ["lastDate", /(?:last\s+date|closing\s+date|apply\s+(?:till|by|before|upto|up\s+to)|submission\s+(?:till|upto)|on\s+or\s+before|deadline)/i],
+  ["applicationStart", /(?:start(?:s|ing)?(?:\s+date|\s+of)?|commenc\w*|begin\w*|opening\s+date|apply\s+from|application\s+from|registration\s+(?:start|begin|from))/i],
+  ["admitCard", /(?:admit\s+card|hall\s+ticket|call\s+letter)/i],
+  ["answerKey", /(?:answer\s+key)/i],
+  ["result", /(?:result|merit\s+list|final\s+list)/i],
+  ["exam", /(?:exam(?:ination)?\s+date|date\s+of\s+exam(?:ination)?|exam\s+on|\bcbt\b|\btier\b|prelim\w*|will\s+be\s+held|test\s+date)/i],
+  ["notification", /(?:notification|advertisement|notice|published|released|dated)/i],
 ];
 
 const toIso = (y, m, d) => {
@@ -33,12 +42,14 @@ const plausible = (iso, now) => {
 };
 
 const guessField = (before) => {
-  // Look at the nearest label to the left of the date; closer words win.
-  let best = { field: "unknown", at: -1 };
+  let best = { field: "unknown", end: -1, len: 0 };
   for (const [field, re] of LABELS) {
     const matches = [...before.matchAll(new RegExp(re.source, "gi"))];
     const last = matches[matches.length - 1];
-    if (last && last.index > best.at) best = { field, at: last.index };
+    if (!last) continue;
+    const end = last.index + last[0].length;
+    const len = last[0].length;
+    if (end > best.end || (end === best.end && len > best.len)) best = { field, end, len };
   }
   return best.field;
 };
@@ -70,10 +81,13 @@ export const detectDates = (text, now = new Date()) => {
 
     // "01/12/2026 to 25/12/2026": the second date closes what the first opened.
     const prev = results[results.length - 1];
-    if (prev && field === "unknown" && prev.field === "applicationStart") {
+    if (prev && field === "unknown" && (prev.field === "applicationStart" || prev.field === "correctionStart")) {
       const between = clean.slice(found[i - 1].end, f.index);
-      if (/^\s*(to|till|until|-|–|—)\s*$/i.test(between)) field = "lastDate";
+      if (/^\s*(to|till|until|-|–|—)\s*$/i.test(between)) {
+        field = prev.field === "applicationStart" ? "lastDate" : "correctionEnd";
+      }
     }
+    if (field === "ignore") continue;
     results.push({ field, date: f.iso, raw: f.raw });
   }
 

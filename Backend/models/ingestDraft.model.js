@@ -24,6 +24,8 @@ const ingestDraftSchema = new mongoose.Schema(
     exam: { type: mongoose.Schema.Types.ObjectId, ref: "Exam", default: null },
     // "manual" = admin pressed "Not an exam"; "bulk" = cleared with a Dismiss-all button.
     // Only bulk-dismissed drafts are brought back by "restore".
+    // Values read from the notice page / PDF, kept so reopening the form is instant.
+    enriched: { type: mongoose.Schema.Types.Mixed, default: null },
     dismissReason: { type: String, enum: ["manual", "bulk", ""], default: "" },
   },
   { timestamps: true }

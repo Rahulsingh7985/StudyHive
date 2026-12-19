@@ -322,7 +322,13 @@ export default function AdminIngest() {
                           </div>
 
                           {openId === d._id && (
-                            <DraftReviewForm draft={d} saving={saving} onCancel={() => setOpenId(null)} onSubmit={(body) => approve(d, body)} />
+                            <DraftReviewForm
+                              draft={d}
+                              saving={saving}
+                              onEnrich={(refresh) => api.enrichDraft(d._id, refresh)}
+                              onCancel={() => setOpenId(null)}
+                              onSubmit={(body) => approve(d, body)}
+                            />
                           )}
                         </article>
                       ))}

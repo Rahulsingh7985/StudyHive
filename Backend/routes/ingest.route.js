@@ -6,6 +6,7 @@ import {
   runIngest,
   listDrafts,
   approveDraft,
+  enrichDraft,
   rejectDraft,
   dismissDrafts,
   restoreDrafts,
@@ -22,6 +23,7 @@ router.get("/sources", listSources); // configured websites + last run
 router.post("/run", runIngest); // fetch now (all sources, or { sourceId })
 
 router.get("/drafts", listDrafts); // ?status=pending|approved|rejected
+router.post("/drafts/:id/enrich", enrichDraft); // read the notice and suggest form values
 router.post("/drafts/:id/approve", approveDraft); // publish as an Exam
 router.post("/drafts/dismiss", dismissDrafts); // clear the queue ({ mode: "not_jobs" | "all" })
 router.post("/drafts/restore", restoreDrafts); // bring back bulk-dismissed job notices

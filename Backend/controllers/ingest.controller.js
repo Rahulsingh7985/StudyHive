@@ -3,7 +3,8 @@ import Exam from "../models/exam.model.js";
 import IngestDraft from "../models/ingestDraft.model.js";
 import IngestRun from "../models/ingestRun.model.js";
 import { SOURCES } from "../ingest/sources.js";
-import { runAll, isRunning } from "../ingest/runner.js";
+import { runAll, isRunning, describeError } from "../ingest/runner.js";
+import { enrichFromUrl } from "../ingest/enrich.js";
 import { slugify } from "../utils/slugify.js";
 
 const fail = (res, error, message) => {
@@ -93,6 +94,37 @@ const prune = (value) => {
     out[k] = cleaned;
   }
   return out;
+};
+
+// Reads the notice page (and the official PDF it links to) and returns suggested
+// form values. Cached on the draft for 12 hours; ?refresh=1 reads again.
+const enrichDraft = async (req, res) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) {
+      return res.status(400).json({ success: false, message: "Invalid draft id" });
+    }
+    const draft = await IngestDraft.findById(req.params.id);
+    if (!draft) return res.status(404).json({ success: false, message: "Draft not found" });
+
+    const fresh = draft.enriched?.at && Date.now() - new Date(draft.enriched.at).getTime() < 12 * 60 * 60 * 1000;
+    if (fresh && req.query.refresh !== "1") {
+      return res.status(200).json({ success: true, cached: true, data: draft.enriched.data });
+    }
+
+    let data;
+    try {
+      data = await enrichFromUrl(draft.url, { leadOnly: draft.leadOnly });
+    } catch (err) {
+      // The website refused, was down, or the file was unreadable. The form still works by hand.
+      return res.status(502).json({ success: false, message: `Could not read this notice: ${describeError(err)}` });
+    }
+
+    draft.enriched = { at: new Date(), data };
+    await draft.save();
+    res.status(200).json({ success: true, cached: false, data });
+  } catch (error) {
+    fail(res, error, "Failed to read the notice");
+  }
 };
 
 const approveDraft = async (req, res) => {
@@ -220,4 +252,4 @@ const dismissChanged = async (req, res) => {
   }
 };
 
-export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, dismissDrafts, restoreDrafts, listChanged, dismissChanged };
+export { listSources, runIngest, listDrafts, approveDraft, rejectDraft, enrichDraft, dismissDrafts, restoreDrafts, listChanged, dismissChanged };

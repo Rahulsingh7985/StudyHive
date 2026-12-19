@@ -94,7 +94,8 @@ export const isAllowedByRobots = async (value) => {
 
 export const clearRobotsCache = () => robotsCache.clear();
 
-export const fetchText = async (value, { accept = "text/html,application/xhtml+xml,application/xml" } = {}) => {
+// Shared by fetchText and fetchBuffer: safety checks, robots.txt, one retry.
+const guardedRequest = async (value, accept) => {
   assertPublicUrl(value);
   if (!(await isAllowedByRobots(value))) {
     throw new Error("Blocked by robots.txt");
@@ -112,8 +113,20 @@ export const fetchText = async (value, { accept = "text/html,application/xhtml+x
     }
   }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res;
+};
 
+export const fetchText = async (value, { accept = "text/html,application/xhtml+xml,application/xml" } = {}) => {
+  const res = await guardedRequest(value, accept);
   const text = await res.text();
   if (Buffer.byteLength(text) > MAX_BYTES) throw new Error("Page is too large");
   return { text, finalUrl: res.url, contentType: res.headers.get("content-type") || "" };
+};
+
+// For PDFs. Up to 8 MB.
+export const fetchBuffer = async (value, { accept = "application/pdf,*/*" } = {}) => {
+  const res = await guardedRequest(value, accept);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  if (buffer.length > 8 * 1024 * 1024) throw new Error("File is too large");
+  return { buffer, finalUrl: res.url, contentType: res.headers.get("content-type") || "" };
 };
