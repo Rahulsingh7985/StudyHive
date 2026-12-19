@@ -6,6 +6,7 @@ import authRoutes from "./routes/auth.route.js";
 import userRoutes from "./routes/user.route.js";
 import roomRoutes from "./routes/room.route.js";
 import diaryRoutes from "./routes/diary.route.js";
+import examRoutes from "./routes/exam.route.js";
 
 dotenv.config();
 
@@ -23,6 +24,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/user", userRoutes);
 app.use("/api/rooms", roomRoutes);
 app.use("/api/diary", diaryRoutes);
+app.use("/api/exams", examRoutes);
 
 const PORT = process.env.PORT || 5000;
 
