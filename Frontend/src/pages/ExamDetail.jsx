@@ -102,33 +102,20 @@ export default function ExamDetail() {
   // The first milestone that has not happened yet is the "next" one.
   const nextKey = milestones.find((m) => new Date(exam.dates[m.key]).getTime() >= today)?.key;
 
-  // The one thing a student most likely wants to do next, depending on where the exam is.
-  const primary = !exam
-    ? null
-    : exam.status === "form_open" && exam.links?.apply
-      ? { href: exam.links.apply, label: "Apply online" }
-      : exam.status === "admit_card" && exam.links?.admitCard
-        ? { href: exam.links.admitCard, label: "Download admit card" }
-        : exam.status === "result_declared" && exam.links?.result
-          ? { href: exam.links.result, label: "View result" }
-          : exam.links?.officialWebsite
-            ? { href: exam.links.officialWebsite, label: "Official website" }
-            : null;
-
   const qual = exam && QUALIFICATIONS.find((q) => q.value === exam.minQualification)?.label;
   const links = exam ? LINKS.filter((l) => exam.links?.[l.key]) : [];
 
   return (
-    <div className="flex h-screen text-white relative overflow-hidden" style={{ background: "#1e1e2f", height: "100dvh" }}>
+    <div className="flex h-screen text-white relative overflow-hidden" style={{ background: "#1e1e2f" }}>
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-      <div className="flex-1 flex flex-col p-3 sm:p-6 min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col p-6 min-w-0 overflow-hidden">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
-        <div className="flex-1 rounded-xl overflow-y-auto px-4 sm:px-6 py-3 sm:py-5" style={{ background: "#141427" }}>
+        <div className="flex-1 rounded-xl overflow-y-auto px-6 py-5" style={{ background: "#141427" }}>
           <button
             onClick={() => navigate("/jobs")}
-            className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-2 sm:mb-4 min-h-11 -ml-1 pr-4"
+            className="flex items-center gap-2 text-sm text-slate-400 hover:text-white mb-4"
           >
             <ArrowLeft size={16} /> All exams
           </button>
@@ -143,7 +130,7 @@ export default function ExamDetail() {
           ) : error ? (
             <div className="py-20 text-center">
               <p className="text-sm text-red-300">{error}</p>
-              <button onClick={() => navigate("/jobs")} className="mt-4 text-sm px-5 min-h-11 inline-flex items-center rounded-lg bg-purple-600 hover:bg-purple-500">
+              <button onClick={() => navigate("/jobs")} className="mt-4 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500">
                 Back to all exams
               </button>
             </div>
@@ -152,7 +139,7 @@ export default function ExamDetail() {
               {/* Title */}
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div className="min-w-0">
-                  <h1 className="text-xl sm:text-2xl font-semibold text-white leading-snug">{exam.name}</h1>
+                  <h1 className="text-2xl font-semibold text-white">{exam.name}</h1>
                   <p className="text-sm text-slate-400 mt-1">{exam.organization}</p>
                   <div className="flex flex-wrap items-center gap-3 mt-3">
                     <StatusBadge status={exam.status} />
@@ -162,27 +149,12 @@ export default function ExamDetail() {
                       </span>
                     )}
                   </div>
-                  {exam.status === "form_open" && exam.dates?.lastDate && (
-                    <p className="text-sm text-slate-300 mt-2">
-                      Last date to apply: <span className="text-white font-medium">{formatDate(exam.dates.lastDate)}</span>
-                    </p>
-                  )}
                 </div>
 
-                <div className="flex flex-col sm:flex-row gap-2 w-full sm:w-auto">
-                  {primary && (
-                    <a
-                      href={primary.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hidden sm:inline-flex items-center justify-center gap-2 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500"
-                    >
-                      {primary.label} <ExternalLink size={15} />
-                    </a>
-                  )}
+                <div className="flex flex-wrap gap-2">
                   <button
                     onClick={toggleFollow}
-                    className={`hidden sm:flex items-center justify-center gap-2 text-sm px-4 py-2 rounded-lg border transition-colors ${
+                    className={`flex items-center gap-2 text-sm px-4 py-2 rounded-lg border transition-colors ${
                       follow
                         ? "border-purple-500/50 bg-purple-500/15 text-purple-200"
                         : "border-white/15 text-slate-200 hover:border-purple-500/50"
@@ -193,7 +165,7 @@ export default function ExamDetail() {
                   </button>
                   <button
                     onClick={() => downloadIcs(exam)}
-                    className="flex items-center justify-center gap-2 text-sm px-4 min-h-11 sm:min-h-0 sm:py-2 rounded-lg border border-white/15 text-slate-200 hover:border-purple-500/50"
+                    className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg border border-white/15 text-slate-200 hover:border-purple-500/50"
                   >
                     <CalendarPlus size={16} /> Add to calendar
                   </button>
@@ -213,12 +185,12 @@ export default function ExamDetail() {
 
               {/* Progress tracker */}
               {follow && (
-                <label className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3 mt-4 text-sm text-slate-300">
+                <label className="flex items-center gap-3 mt-4 text-sm text-slate-300">
                   My progress
                   <select
                     value={follow.stage}
                     onChange={(e) => changeStage(e.target.value)}
-                    className="w-full sm:w-auto bg-[#1e1e2f] border border-white/10 rounded-lg px-3 min-h-11 sm:min-h-0 sm:py-1.5 text-base sm:text-sm text-white outline-none focus:border-purple-500"
+                    className="bg-[#1e1e2f] border border-white/10 rounded-lg px-3 py-1.5 text-sm text-white outline-none focus:border-purple-500"
                   >
                     {STAGES.map((s) => (
                       <option key={s.value} value={s.value}>
@@ -229,9 +201,9 @@ export default function ExamDetail() {
                 </label>
               )}
 
-              <div className="grid gap-4 sm:gap-6 lg:grid-cols-5 mt-5 sm:mt-6">
+              <div className="grid gap-6 lg:grid-cols-5 mt-6">
                 {/* Timeline */}
-                <section className="lg:col-span-3 rounded-xl p-4 sm:p-5" style={{ background: "#1e1e2f" }}>
+                <section className="lg:col-span-3 rounded-xl p-5" style={{ background: "#1e1e2f" }}>
                   <h2 className="font-semibold text-white mb-4">Important dates</h2>
                   {milestones.length === 0 ? (
                     <p className="text-sm text-slate-400">Dates have not been announced yet.</p>
@@ -269,7 +241,7 @@ export default function ExamDetail() {
 
                 {/* Facts + links */}
                 <div className="lg:col-span-2 space-y-6">
-                  <section className="rounded-xl p-4 sm:p-5" style={{ background: "#1e1e2f" }}>
+                  <section className="rounded-xl p-5" style={{ background: "#1e1e2f" }}>
                     <h2 className="font-semibold text-white mb-4">Eligibility and fee</h2>
                     <dl className="grid grid-cols-2 gap-x-4 gap-y-4">
                       <Fact label="Vacancies">{exam.vacancies > 0 ? exam.vacancies.toLocaleString("en-IN") : "Not applicable"}</Fact>
@@ -302,7 +274,7 @@ export default function ExamDetail() {
                   </section>
 
                   {links.length > 0 && (
-                    <section className="rounded-xl p-4 sm:p-5" style={{ background: "#1e1e2f" }}>
+                    <section className="rounded-xl p-5" style={{ background: "#1e1e2f" }}>
                       <h2 className="font-semibold text-white mb-3">Official links</h2>
                       <ul className="space-y-2">
                         {links.map((l) => (
@@ -311,7 +283,7 @@ export default function ExamDetail() {
                               href={exam.links[l.key]}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="flex items-center justify-between text-sm text-purple-300 hover:text-purple-200 py-3 sm:py-1 min-h-11 sm:min-h-0"
+                              className="flex items-center justify-between text-sm text-purple-300 hover:text-purple-200 py-1"
                             >
                               {l.label} <ExternalLink size={14} />
                             </a>
@@ -322,42 +294,15 @@ export default function ExamDetail() {
                   )}
                 </div>
               </div>
-              <div className="h-24 sm:hidden" aria-hidden="true" />
             </div>
           )}
         </div>
       </div>
 
-      {/* Phones: Follow and the main action stay in reach while scrolling */}
-      {exam && !loading && !error && (
-        <div className="sm:hidden fixed bottom-0 inset-x-0 z-[5] flex gap-2 p-3 bg-[#141427]/95 backdrop-blur border-t border-white/10">
-          <button
-            onClick={toggleFollow}
-            aria-label={follow ? "Unfollow this exam" : "Follow this exam"}
-            className={`flex items-center justify-center gap-2 min-h-11 rounded-lg border text-sm transition-colors ${
-              primary ? "w-11 shrink-0" : "flex-1"
-            } ${follow ? "border-purple-500/50 bg-purple-500/15 text-purple-200" : "border-white/15 text-slate-200"}`}
-          >
-            {follow ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-            {!primary && (follow ? "Following" : "Follow")}
-          </button>
-          {primary && (
-            <a
-              href={primary.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex-1 min-h-11 flex items-center justify-center gap-2 rounded-lg bg-purple-600 active:bg-purple-500 text-sm font-medium"
-            >
-              {primary.label} <ExternalLink size={15} />
-            </a>
-          )}
-        </div>
-      )}
-
       {toast && (
         <div
           role="status"
-          className={`fixed bottom-20 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 text-center sm:text-left px-4 py-3 rounded-lg text-sm shadow-lg z-30 ${
+          className={`fixed bottom-6 right-6 px-4 py-2.5 rounded-lg text-sm shadow-lg z-30 ${
             toast.type === "error" ? "bg-red-500/90" : "bg-purple-600"
           }`}
         >

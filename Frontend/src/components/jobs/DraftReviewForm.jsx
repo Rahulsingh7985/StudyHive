@@ -2,11 +2,11 @@ import { useState, useEffect, useRef } from "react";
 import { CATEGORIES, QUALIFICATIONS, TIMELINE } from "../../utils/exams";
 
 const BASE =
-  "w-full bg-[#141427] border rounded-lg px-3 py-2.5 sm:py-2 text-base sm:text-sm text-white outline-none focus:border-purple-500 min-w-0";
+  "w-full bg-[#141427] border rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-500";
 
 const Field = ({ label, auto, children, className = "" }) => (
-  <label className={`text-sm sm:text-xs text-slate-400 ${className}`}>
-    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+  <label className={`text-xs text-slate-400 ${className}`}>
+    <span className="flex items-center gap-2">
       {label}
       {auto && <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-200">auto-filled</span>}
     </span>
@@ -170,7 +170,7 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, onEnrich, s
       ) : result?.error ? (
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-red-200 bg-red-500/10 rounded-lg px-3 py-2">
           <span>{result.error}. Fill the form by hand from the official notice.</span>
-          <button type="button" onClick={readAgain} className="text-purple-300 hover:text-purple-200 min-h-11 sm:min-h-0 px-2 -mx-2">
+          <button type="button" onClick={readAgain} className="text-purple-300 hover:text-purple-200">
             Try again
           </button>
         </div>
@@ -179,7 +179,7 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, onEnrich, s
           <span>
             {basis.text} {result.notes.join(" ")}
           </span>
-          <button type="button" onClick={readAgain} className="text-purple-300 hover:text-purple-200 shrink-0 min-h-11 sm:min-h-0 px-2 -mx-2">
+          <button type="button" onClick={readAgain} className="text-purple-300 hover:text-purple-200 shrink-0">
             Read again
           </button>
         </div>
@@ -242,7 +242,7 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, onEnrich, s
 
       <div>
         <p className="text-xs text-slate-400 mb-2">Important dates</p>
-        <div className="grid gap-3 grid-cols-2 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {TIMELINE.map((m) => (
             <Field key={m.key} label={m.label} auto={auto.has(`date:${m.key}`)}>
               <input
@@ -283,15 +283,15 @@ export default function DraftReviewForm({ draft, onSubmit, onCancel, onEnrich, s
         </Field>
       </div>
 
-      <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
+      <div className="flex gap-3">
         <button
           type="submit"
           disabled={saving}
-          className="text-sm px-4 min-h-11 sm:min-h-0 sm:py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50"
+          className="text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50"
         >
           {saving ? "Publishing…" : "I have checked it, publish"}
         </button>
-        <button type="button" onClick={onCancel} className="text-sm px-4 min-h-11 sm:min-h-0 sm:py-2 rounded-lg border border-white/15 text-slate-300">
+        <button type="button" onClick={onCancel} className="text-sm px-4 py-2 rounded-lg border border-white/15 text-slate-300">
           Cancel
         </button>
       </div>

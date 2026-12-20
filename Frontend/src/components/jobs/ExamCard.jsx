@@ -11,7 +11,7 @@ export default function ExamCard({ exam, isFollowing, onOpen, onToggleFollow }) 
   return (
     <article
       onClick={() => onOpen(exam)}
-      className="rounded-xl p-4 sm:p-5 cursor-pointer transition-colors hover:border-purple-500/40 active:bg-white/[0.03] flex flex-col gap-3 sm:gap-4"
+      className="rounded-xl p-5 cursor-pointer transition-colors hover:border-purple-500/40 flex flex-col gap-4"
       style={{ background: "#1e1e2f", border: "1px solid rgba(255,255,255,0.06)" }}
     >
       <div className="flex items-start justify-between gap-3">
@@ -25,7 +25,7 @@ export default function ExamCard({ exam, isFollowing, onOpen, onToggleFollow }) 
             e.stopPropagation();
             onToggleFollow(exam);
           }}
-          className={`shrink-0 w-11 h-11 -mt-2 -mr-2 sm:w-auto sm:h-auto sm:p-1.5 sm:m-0 flex items-center justify-center rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 ${
+          className={`shrink-0 p-1.5 rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-purple-400 ${
             isFollowing ? "text-purple-300 bg-purple-500/15" : "text-slate-500 hover:text-white"
           }`}
         >

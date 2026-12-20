@@ -1,16 +1,16 @@
 import { QUALIFICATIONS, RESERVATIONS } from "../../utils/exams";
 
 const field =
-  "w-full bg-[#141427] border border-white/10 rounded-lg px-3 py-2.5 text-base sm:text-sm sm:py-2 text-white outline-none focus:border-purple-500";
+  "w-full bg-[#141427] border border-white/10 rounded-lg px-3 py-2 text-sm text-white outline-none focus:border-purple-500";
 
 export default function EligibilityForm({ profile, onChange, eligibleOnly, onEligibleOnlyChange }) {
   const set = (key) => (e) => onChange({ ...profile, [key]: e.target.value });
   const complete = profile.qualification || profile.dob;
 
   return (
-    <div className="rounded-xl p-3 sm:p-4 mb-4" style={{ background: "#1e1e2f", border: "1px solid rgba(255,255,255,0.06)" }}>
+    <div className="rounded-xl p-4 mb-4" style={{ background: "#1e1e2f", border: "1px solid rgba(255,255,255,0.06)" }}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="text-sm sm:text-xs text-slate-400">
+        <label className="text-xs text-slate-400">
           Highest qualification
           <select className={`${field} mt-1`} value={profile.qualification} onChange={set("qualification")}>
             <option value="">Select</option>
@@ -22,12 +22,12 @@ export default function EligibilityForm({ profile, onChange, eligibleOnly, onEli
           </select>
         </label>
 
-        <label className="text-sm sm:text-xs text-slate-400">
+        <label className="text-xs text-slate-400">
           Date of birth
           <input type="date" className={`${field} mt-1`} value={profile.dob} onChange={set("dob")} />
         </label>
 
-        <label className="text-sm sm:text-xs text-slate-400">
+        <label className="text-xs text-slate-400">
           Category
           <select className={`${field} mt-1`} value={profile.reservation} onChange={set("reservation")}>
             {RESERVATIONS.map((r) => (
@@ -39,10 +39,10 @@ export default function EligibilityForm({ profile, onChange, eligibleOnly, onEli
         </label>
       </div>
 
-      <label className="flex items-center gap-3 mt-3 sm:mt-4 text-sm text-slate-300 cursor-pointer w-fit min-h-11 sm:min-h-0">
+      <label className="flex items-center gap-2 mt-4 text-sm text-slate-300 cursor-pointer w-fit">
         <input
           type="checkbox"
-          className="accent-purple-500 w-5 h-5 sm:w-4 sm:h-4"
+          className="accent-purple-500 w-4 h-4"
           checked={eligibleOnly}
           disabled={!complete}
           onChange={(e) => onEligibleOnlyChange(e.target.checked)}
