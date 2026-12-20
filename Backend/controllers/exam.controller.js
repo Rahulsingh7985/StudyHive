@@ -4,6 +4,7 @@ import ExamFollow, { STAGES } from "../models/examFollow.model.js";
 import { withStatus, compareByUrgency } from "../utils/examStatus.js";
 import { checkEligibility } from "../utils/eligibility.js";
 import { slugify } from "../utils/slugify.js";
+import { notifyFollowersOfChange } from "../utils/reminders.js";
 
 
 const handleError = (res, error, message) => {
@@ -143,6 +144,7 @@ const updateExam = async (req, res) => {
     delete body._id;
     if (body.slug) body.slug = slugify(body.slug);
 
+    const before = await Exam.findById(req.params.id).select("dates").lean();
     const exam = await Exam.findByIdAndUpdate(req.params.id, body, {
       new: true,
       runValidators: true,
@@ -150,6 +152,9 @@ const updateExam = async (req, res) => {
     if (!exam) {
       return res.status(404).json({ success: false, message: "Exam not found" });
     }
+    // People following this exam are told when its dates move. A failure here must not
+    // undo the edit, so it is only logged.
+    notifyFollowersOfChange(before, exam.toObject()).catch((err) => console.log("Date alert failed:", err.message));
     res.status(200).json({ success: true, message: "Exam updated", data: withStatus(exam) });
   } catch (error) {
     handleError(res, error, "Failed to update exam");

@@ -39,6 +39,14 @@ export const getDaysLeft = (exam, now = new Date()) => {
   return Math.floor(diff / DAY_MS);
 };
 
+// Calendar days from today (in IST) to a date-only value. 0 = today, 1 = tomorrow,
+// negative = in the past. null if the date is missing.
+export const daysUntil = (value, now = new Date()) => {
+  if (!value) return null;
+  const todayStart = Math.floor((now.getTime() + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+  return Math.round((startOfDay(value) - todayStart) / DAY_MS);
+};
+
 export const withStatus = (exam, now = new Date()) => {
   const obj = typeof exam.toObject === "function" ? exam.toObject() : exam;
   const status = getExamStatus(obj, now);

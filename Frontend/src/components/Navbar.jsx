@@ -1,5 +1,6 @@
 import React from "react";
-import { Search, Sun, Bell, Menu } from "lucide-react";
+import { Search, Sun, Menu } from "lucide-react";
+import NotificationBell from "./NotificationBell";
 
 export default function Navbar({ onMenuClick }) {
   return (
@@ -42,7 +43,7 @@ export default function Navbar({ onMenuClick }) {
         </div>
 
         {/* Icons */}
-        <Bell className="cursor-pointer text-gray-400 hover:text-white" />
+        <NotificationBell />
         <Sun className="cursor-pointer text-gray-400 hover:text-white" />
 
         {/* Language */}

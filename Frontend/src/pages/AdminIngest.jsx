@@ -33,6 +33,7 @@ export default function AdminIngest() {
   const [forbidden, setForbidden] = useState(false);
   const [toast, setToast] = useState(null);
   const wasRunning = useRef(false);
+  const [showSources, setShowSources] = useState(false); // phones only; always open on wider screens
 
   const showToast = (msg, type = "success") => {
     setToast({ msg, type });
@@ -153,20 +154,20 @@ export default function AdminIngest() {
   };
 
   const chip = (active) =>
-    `text-xs px-3 py-1.5 rounded-full border transition-colors ${
+    `text-sm sm:text-xs px-4 sm:px-3 py-2.5 sm:py-1.5 min-h-[40px] sm:min-h-0 rounded-full border transition-colors ${
       active ? "bg-purple-500/20 border-purple-500/50 text-purple-200" : "border-white/10 text-slate-400 hover:text-white"
     }`;
 
   return (
-    <div className="flex h-screen text-white relative overflow-hidden" style={{ background: "#1e1e2f" }}>
+    <div className="flex h-screen text-white relative overflow-hidden" style={{ background: "#1e1e2f", height: "100dvh" }}>
       <Sidebar sidebarOpen={sidebarOpen} setSidebarOpen={setSidebarOpen} />
 
-      <div className="flex-1 flex flex-col p-6 min-w-0 overflow-hidden">
+      <div className="flex-1 flex flex-col p-3 sm:p-6 min-w-0 overflow-hidden">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
         <div className="flex-1 rounded-xl flex flex-col overflow-hidden" style={{ background: "#141427" }}>
           <div
-            className="flex flex-wrap items-center justify-between gap-3 px-6 py-3 shrink-0"
+            className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-3 shrink-0"
             style={{ borderBottom: "1px solid rgba(255,255,255,0.05)" }}
           >
             <div>
@@ -178,14 +179,14 @@ export default function AdminIngest() {
             <button
               onClick={() => startFetch()}
               disabled={running || forbidden}
-              className="flex items-center gap-2 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50"
+              className="flex items-center justify-center gap-2 text-sm px-4 min-h-11 w-full sm:w-auto rounded-lg bg-purple-600 hover:bg-purple-500 disabled:opacity-50"
             >
               <RefreshCw size={15} className={running ? "animate-spin" : ""} />
               {running ? "Fetching…" : "Fetch latest now"}
             </button>
           </div>
 
-          <div className="flex-1 overflow-y-auto px-6 py-4">
+          <div className="flex-1 overflow-y-auto px-4 sm:px-6 py-3 sm:py-4">
             {loading ? (
               <div className="flex justify-center py-20">
                 <div className="w-8 h-8 rounded-full border-2 border-transparent animate-spin" style={{ borderTopColor: "#c084fc" }} />
@@ -196,21 +197,37 @@ export default function AdminIngest() {
                 <p className="text-xs text-slate-500 mt-1">
                   Add your login email to ADMIN_EMAILS in Backend/.env and restart the server.
                 </p>
-                <Link to="/jobs" className="inline-block mt-4 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500">
+                <Link to="/jobs" className="inline-block mt-4 text-sm px-5 min-h-11 inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500">
                   Back to Job Alerts
                 </Link>
               </div>
             ) : error ? (
               <div className="py-20 text-center">
                 <p className="text-sm text-red-300">{error}</p>
-                <button onClick={load} className="mt-4 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500">
+                <button onClick={load} className="mt-4 text-sm px-5 min-h-11 inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500">
                   Try again
                 </button>
               </div>
             ) : (
               <>
-                {/* Sources */}
-                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-6">
+                {/* Sources: one summary line on phones, full cards on wider screens */}
+                <button
+                  onClick={() => setShowSources((v) => !v)}
+                  aria-expanded={showSources}
+                  className="md:hidden w-full flex items-center justify-between gap-3 min-h-11 px-4 mb-3 rounded-xl text-left text-sm"
+                  style={{ background: "#1e1e2f" }}
+                >
+                  <span>
+                    {sources.length} websites
+                    <span className="text-slate-400">
+                      {" · "}
+                      {sources.reduce((n, x) => n + x.pending, 0)} new
+                      {sources.some((x) => x.lastRun?.error) ? ` · ${sources.filter((x) => x.lastRun?.error).length} failed` : ""}
+                    </span>
+                  </span>
+                  <span className="text-purple-300 text-xs">{showSources ? "Hide" : "Show"}</span>
+                </button>
+                <div className={`${showSources ? "grid" : "hidden"} md:grid gap-3 sm:grid-cols-2 xl:grid-cols-4 mb-5 md:mb-6`}>
                   {sources.map((s) => (
                     <div key={s.id} className="rounded-xl p-3" style={{ background: "#1e1e2f" }}>
                       <div className="flex items-start justify-between gap-2">
@@ -230,7 +247,7 @@ export default function AdminIngest() {
                       <button
                         disabled={running}
                         onClick={() => startFetch(s.id)}
-                        className="text-xs text-purple-300 hover:text-purple-200 mt-2 disabled:opacity-40"
+                        className="text-sm sm:text-xs text-purple-300 hover:text-purple-200 mt-1 sm:mt-2 min-h-11 sm:min-h-0 disabled:opacity-40"
                       >
                         Fetch this one
                       </button>
@@ -238,7 +255,7 @@ export default function AdminIngest() {
                   ))}
                 </div>
 
-                <div className="flex gap-2 mb-4">
+                <div className="flex flex-wrap gap-2 mb-4">
                   <button className={chip(tab === "drafts")} onClick={() => setTab("drafts")}>
                     To review ({drafts.length})
                   </button>
@@ -248,17 +265,17 @@ export default function AdminIngest() {
                 </div>
 
                 {tab === "drafts" && drafts.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-3 mb-3">
+                  <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-2 sm:gap-3 mb-3">
                     <p className="text-xs text-slate-500">Clean up the old ones:</p>
                     <button
                       onClick={() => dismissMany("not_jobs")}
-                      className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white"
+                      className="text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white"
                     >
                       Dismiss results, admit cards and answer keys
                     </button>
                     <button
                       onClick={() => dismissMany("all")}
-                      className="text-xs px-3 py-1.5 rounded-lg border border-red-400/30 text-red-300 hover:text-red-200"
+                      className="text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-red-400/30 text-red-300 hover:text-red-200"
                     >
                       Dismiss all
                     </button>
@@ -275,7 +292,7 @@ export default function AdminIngest() {
                       </p>
                       <button
                         onClick={restore}
-                        className="mt-4 text-sm px-4 py-2 rounded-lg bg-purple-600 hover:bg-purple-500"
+                        className="mt-4 text-sm px-5 min-h-11 inline-flex items-center justify-center rounded-lg bg-purple-600 hover:bg-purple-500"
                       >
                         Bring back dismissed jobs
                       </button>
@@ -283,7 +300,7 @@ export default function AdminIngest() {
                   ) : (
                     <div className="space-y-3">
                       {drafts.map((d) => (
-                        <article key={d._id} className="rounded-xl p-4" style={{ background: "#1e1e2f" }}>
+                        <article key={d._id} className="rounded-xl p-3 sm:p-4" style={{ background: "#1e1e2f" }}>
                           <div className="flex flex-wrap items-start justify-between gap-3">
                             <div className="min-w-0">
                               <p className="text-sm font-medium text-white">{d.title}</p>
@@ -300,22 +317,25 @@ export default function AdminIngest() {
                                 </div>
                               )}
                             </div>
-                            <div className="flex items-center gap-2 shrink-0">
+                            <div className="grid grid-cols-2 gap-2 w-full sm:w-auto sm:flex sm:items-center shrink-0">
+                              <button
+                                onClick={() => setOpenId(openId === d._id ? null : d._id)}
+                                className="col-span-2 sm:col-span-1 sm:order-2 text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500"
+                              >
+                                {openId === d._id ? "Close" : "Review"}
+                              </button>
                               <a
                                 href={d.url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="flex items-center gap-1 text-xs text-purple-300 hover:text-purple-200 px-2 py-1.5"
+                                className="sm:order-1 flex items-center justify-center gap-1 text-sm sm:text-xs text-purple-300 hover:text-purple-200 px-2 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-white/10 sm:border-0"
                               >
                                 Open notice <ExternalLink size={13} />
                               </a>
                               <button
-                                onClick={() => setOpenId(openId === d._id ? null : d._id)}
-                                className="text-xs px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500"
+                                onClick={() => reject(d)}
+                                className="sm:order-3 text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white"
                               >
-                                {openId === d._id ? "Close" : "Review"}
-                              </button>
-                              <button onClick={() => reject(d)} className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-slate-300 hover:text-white">
                                 Not an exam
                               </button>
                             </div>
@@ -353,10 +373,10 @@ export default function AdminIngest() {
                             <a href={e.sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-xs text-purple-300 px-2 py-1.5">
                               Open source <ExternalLink size={13} />
                             </a>
-                            <button onClick={() => dismiss(e, true)} className="text-xs px-3 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500">
+                            <button onClick={() => dismiss(e, true)} className="text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg bg-purple-600 hover:bg-purple-500">
                               Dates are still correct
                             </button>
-                            <button onClick={() => dismiss(e, false)} className="text-xs px-3 py-1.5 rounded-lg border border-white/15 text-slate-300">
+                            <button onClick={() => dismiss(e, false)} className="text-sm sm:text-xs px-3 min-h-11 sm:min-h-0 sm:py-1.5 rounded-lg border border-white/15 text-slate-300">
                               Dismiss
                             </button>
                           </div>
@@ -371,7 +391,7 @@ export default function AdminIngest() {
       </div>
 
       {toast && (
-        <div role="status" className={`fixed bottom-6 right-6 px-4 py-2.5 rounded-lg text-sm shadow-lg z-30 ${toast.type === "error" ? "bg-red-500/90" : "bg-purple-600"}`}>
+        <div role="status" className={`fixed bottom-4 left-4 right-4 sm:left-auto sm:bottom-6 sm:right-6 text-center sm:text-left px-4 py-3 rounded-lg text-sm shadow-lg z-30 ${toast.type === "error" ? "bg-red-500/90" : "bg-purple-600"}`}>
           {toast.msg}
         </div>
       )}
